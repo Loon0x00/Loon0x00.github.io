@@ -50,11 +50,12 @@ const config = {
     },
   },
 
-  plugins: [function pluginArchiveAssets() {
+  plugins: [function siteAssets() {
     return {
-      name: 'plugin-archive-assets',
+      name: 'site-assets',
       configureWebpack(webpackConfig) {
         return {...(webpackConfig.mode === 'production' ? {devtool: false} : {}), module: {rules: [
+          {test: /\.lcf$/, type: 'asset/source'},
           {test: /unrar\.wasm$/, type: 'asset/resource'},
           // The package imports './unrar'; resolve its JS factory before the same-name WASM.
           {test: /unrar\.singleton\.js$/, resolve: {extensions: ['.js']}},
@@ -203,6 +204,7 @@ const config = {
       prism: {
         theme: prismThemes.github,
         darkTheme: prismThemes.dracula,
+        additionalLanguages: ['ini'],
       },
     }),
 };

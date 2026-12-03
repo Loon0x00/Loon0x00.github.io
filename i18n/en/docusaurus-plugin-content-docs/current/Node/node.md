@@ -11,7 +11,7 @@ Single nodes are defined in the `[Proxy]` section of the main configuration, one
 Node name = protocol,server,port,required protocol arguments,optional arguments
 ```
 
-Arguments are separated by ASCII commas. Enclose a password, path, or argument value in double quotes if it contains an ASCII comma.
+Separate arguments with ASCII commas. When a field value contains a comma, enclose the entire value in double quotes. See [Double Quotes](#double-quotes) for field-specific examples.
 
 :::note
 
@@ -35,6 +35,23 @@ The following arguments are available to node protocols that support them. Each 
 | `tls-profile` | TLS ClientHello fingerprint: `global`, `default`, `safari-ios18`, `safari-ios-26`, `chrome`, or `chrome147` |
 | `tls-cert-sha256` | SHA-256 fingerprint of the server certificate |
 | `tls-pubkey-sha256` | SHA-256 fingerprint of the server certificate's public key; takes priority when both fingerprint types are configured |
+
+### Double Quotes
+
+In configuration text, enclose the **entire field value** in one pair of ASCII double quotes. In `alpn="h3,h2"`, the comma separates ALPN values. In `path="/xhttp?tags=a,b"`, the comma is part of the query string. Enter the raw value in the node editor. Loon adds double quotes when it generates the configuration text.
+
+| Field | Loon configuration output |
+|---|---|
+| VLESS or VMess UUID, Trojan password | Double quotes around the positional argument, as in `"UUID"` or `"abc,123"` |
+| REALITY public key | `public-key="PUBLIC_KEY"`, or `xhttp-download-public-key="PUBLIC_KEY"` for a separate downlink |
+| XHTTP main endpoint | `path="/xhttp"`, `host="proxy.example.com"`, `alpn="h2"` |
+| XHTTP separate downlink | `xhttp-download-path="/xhttp"`, `xhttp-download-host="download.example.com"`, `xhttp-download-alpn="h3,h2"` |
+| XHTTP request headers | One argument per header, as in `xhttp-header="Accept-Language: zh-CN,en-US"`. Use `xhttp-download-header` for a separate downlink |
+| XHTTP padding, session IDs, and sequence numbers | Double quotes around values for `xhttp-padding-key`, `xhttp-session-id-key`, `xhttp-session-id-table`, `xhttp-seq-key`, `xhttp-download-padding-key`, and `xhttp-download-session-id-key` |
+| gRPC service name or method path | `grpc-service-name="vless-grpc"` or `grpc-service-name="/edge/BridgeMulti"` |
+| Node DNS | `server-dns="223.5.5.5,https://dns.example.com/dns-query"`. Loon also quotes a single server |
+
+Loon can still read single values in the older unquoted format, such as `path=/xhttp` and `grpc-service-name=vless-grpc`. Write modes, Boolean values, numbers, and XMUX ranges without quotes, as in `xhttp-mode=stream-one,udp=true,xhttp-xmux-max-concurrency=100-250`. Write a nonempty REALITY Short ID as an unquoted hexadecimal value. For VLESS Encryption, write `encryption-public-keys` without quotes and separate multiple public keys with periods.
 
 ### Node DNS
 
@@ -248,14 +265,14 @@ Set `flow` to `xtls-rprx-vision` or `xtls-rprx-vision-udp443`. Omit `flow` to le
 | Combination | Scope |
 |---|---|
 | Vision with Encryption disabled | TCP with TLS or REALITY |
-| Vision with Encryption enabled | TCP, WebSocket, HTTP obfuscation, gRPC, and XHTTP. For REALITY with XHTTP, omit `alpn` or specify a single `h2` value |
+| Vision with Encryption enabled | TCP, WebSocket, HTTP obfuscation, gRPC, and XHTTP. REALITY with XHTTP always uses H2. See [ALPN and HTTP Versions](#alpn-and-http-versions) |
 
 With Encryption enabled, `xtls-rprx-vision` rejects datagrams for UDP port 443 and `xtls-rprx-vision-udp443` permits them. Set `udp=true` to forward UDP. To forward QUIC traffic, also set `block-quic=false`.
 
 This example combines VLESS, XHTTP, REALITY, Encryption, and Vision. Replace the addresses, UUID, path, and both public keys with values supplied by the server.
 
 ```ini
-VLESS-Encrypted-XHTTP = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,path=/xhttp,host=vless.example.com,alpn=h2,xhttp-mode=stream-one,xhttp-xmux-max-connections=1,over-tls=true,sni=www.example.com,public-key="LgJ9bNTyUqBLFkDA12-QgEL7c1yQ1ztk-V1Q-3OLXSk",short-id=164168844958a16d,encryption-mode=native,encryption-rtt=0rtt,encryption-public-keys="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY",flow=xtls-rprx-vision,udp=true
+VLESS-Encrypted-XHTTP = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,path="/xhttp",host="vless.example.com",alpn="h2",xhttp-mode=stream-one,xhttp-xmux-max-connections=1,over-tls=true,sni=www.example.com,public-key="LgJ9bNTyUqBLFkDA12-QgEL7c1yQ1ztk-V1Q-3OLXSk",short-id=164168844958a16d,encryption-mode=native,encryption-rtt=0rtt,encryption-public-keys=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY,flow=xtls-rprx-vision,udp=true
 ```
 
 ## Trojan
@@ -286,9 +303,9 @@ VLESS, VMess, and Trojan support `transport=grpc` for forwarding TCP and UDP ove
 
 ```ini
 [Proxy]
-VLESS-gRPC = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=grpc,grpc-service-name=vless-grpc,over-tls=true,sni=vless.example.com,udp=true
-VMess-gRPC = VMess,vmess.example.com,8080,aes-128-gcm,"52396e06-041a-4cc2-be5c-8525eb457809",alterId=0,transport=grpc,grpc-service-name=vmess-grpc,over-tls=false,udp=true
-Trojan-gRPC = Trojan,trojan.example.com,443,"password",transport=grpc,grpc-service-name=trojan-grpc,grpc-mode=multi,grpc-mux-max-streams=8,host=grpc.example.com,sni=trojan.example.com,udp=true
+VLESS-gRPC = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=grpc,grpc-service-name="vless-grpc",over-tls=true,sni=vless.example.com,udp=true
+VMess-gRPC = VMess,vmess.example.com,8080,aes-128-gcm,"52396e06-041a-4cc2-be5c-8525eb457809",alterId=0,transport=grpc,grpc-service-name="vmess-grpc",over-tls=false,udp=true
+Trojan-gRPC = Trojan,trojan.example.com,443,"password",transport=grpc,grpc-service-name="trojan-grpc",grpc-mode=multi,grpc-mux-max-streams=8,host=grpc.example.com,sni=trojan.example.com,udp=true
 ```
 
 ### gRPC Arguments
@@ -302,7 +319,7 @@ Trojan-gRPC = Trojan,trojan.example.com,443,"password",transport=grpc,grpc-servi
 | `host` | Sets the HTTP/2 `:authority` for request routing on the server or reverse proxy. With standard TLS, the default is `sni` if set, then the node's domain name or its IP address and port. Plaintext HTTP/2 uses the node's domain name or IP address and port. REALITY defaults to the node's address and port |
 | `udp` | Set to `true` to forward application UDP. Each UDP session uses one gRPC stream. TCP and UDP can share the same HTTP/2 connection |
 
-Set `grpc-service-name` to a custom path when the server provides one. For example, `/edge/BridgeMulti` specifies one method path. `/edge/Bridge|BridgeMulti` selects the first method for `gun` and the second for `multi`.
+Set `grpc-service-name` to a custom path when the server provides one. `grpc-service-name="/edge/BridgeMulti"` specifies one method path. `grpc-service-name="/edge/Bridge|BridgeMulti"` selects the first method for `gun` and the second for `multi`.
 
 ### gRPC Security Settings
 
@@ -312,7 +329,7 @@ Set `grpc-service-name` to a custom path when the server provides one. For examp
 | Plaintext HTTP/2 (h2c) | Set `over-tls=false` explicitly and use plaintext HTTP/2 on the server |
 | REALITY | Set `over-tls=true`, enter the server-provided `public-key` and `sni`, and set `short-id` and `tls-profile` as needed |
 
-gRPC uses HTTP/2. You can omit `alpn`. If supplied, the only accepted value is `h2`. The `host` argument controls HTTP request routing, and `sni` controls the TLS or REALITY handshake.
+gRPC always uses HTTP/2. You can omit `alpn` or set it to the single value `h2`. The `host` argument controls HTTP request routing, and `sni` controls the TLS or REALITY handshake.
 
 VLESS supports [VLESS Encryption](#vless-encryption), with a separate encryption session per gRPC call. Enable Encryption to use [XTLS Vision](#xtls-vision).
 
@@ -324,9 +341,9 @@ XHTTP is a transport for VLESS, VMess, and Trojan over HTTP/1.1, HTTP/2, or HTTP
 
 ```ini
 [Proxy]
-VLESS-XHTTP = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,path=/xhttp,host=vless.example.com,over-tls=true,sni=vless.example.com,alpn=h2,xhttp-mode=packet-up,udp=true
-VMess-XHTTP = VMess,vmess.example.com,443,aes-128-gcm,"52396e06-041a-4cc2-be5c-8525eb457809",alterId=0,transport=xhttp,path=/xhttp,host=vmess.example.com,over-tls=true,sni=vmess.example.com,alpn=http/1.1,xhttp-mode=stream-up,udp=true
-Trojan-XHTTP = Trojan,trojan.example.com,443,"password",transport=xhttp,path=/xhttp,host=trojan.example.com,sni=trojan.example.com,alpn=h2,xhttp-mode=stream-one,udp=true
+VLESS-XHTTP = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,path="/xhttp",host="vless.example.com",over-tls=true,sni=vless.example.com,alpn="h2,http/1.1",xhttp-mode=packet-up,udp=true
+VMess-XHTTP = VMess,vmess.example.com,443,aes-128-gcm,"52396e06-041a-4cc2-be5c-8525eb457809",alterId=0,transport=xhttp,path="/xhttp",host="vmess.example.com",over-tls=true,sni=vmess.example.com,alpn="http/1.1",xhttp-mode=stream-up,udp=true
+Trojan-XHTTP = Trojan,trojan.example.com,443,"password",transport=xhttp,path="/xhttp",host="trojan.example.com",sni=trojan.example.com,alpn="h2",xhttp-mode=stream-one,udp=true
 ```
 
 ### Basic Arguments
@@ -337,12 +354,26 @@ Trojan-XHTTP = Trojan,trojan.example.com,443,"password",transport=xhttp,path=/xh
 | `path` | Base path for XHTTP requests. Defaults to `/` and may contain query arguments. It must match the server configuration |
 | `host` | HTTP request host, sent as `:authority` in HTTP/2 and HTTP/3. When omitted, Loon uses `sni` first and then the node server address |
 | `over-tls` | VLESS and VMess can use `true` for standard TLS or `false` for plaintext HTTP/1.1. Trojan defaults to TLS and uses REALITY when a REALITY public key is set |
-| `alpn` | Selects the HTTP version. Standard TLS supports `http/1.1`, `h2`, and `h3` and defaults to `h2`. Plaintext uses `http/1.1`. REALITY uses `h2` |
+| `alpn` | ALPN for the main endpoint. Enter a single value or a comma-separated list such as `alpn="h2,http/1.1"`. The rules below determine the HTTP version |
 | `xhttp-mode` | Supports `auto`, `packet-up`, `stream-up`, and `stream-one`; defaults to `auto` |
-| `public-key`, `short-id`, `sni` | For REALITY, specify the server public key, Short ID, and server name. `alpn` may be omitted or set to `h2` |
-| `udp` | Set to `true` to forward application UDP through XHTTP. HTTP/3 uses UDP for the connection to the node itself and is selected by `alpn=h3` |
+| `public-key`, `short-id`, `sni` | For REALITY, specify the server public key, Short ID, and server name. REALITY uses H2 |
+| `udp` | Set to `true` to forward application UDP through XHTTP. HTTP/3 uses UDP for the node connection itself. Select it with standard TLS and `alpn="h3"` |
 
 See [Common Arguments](#common-arguments) for standard TLS certificate verification and fingerprints. The `tls-profile` argument applies to TLS or REALITY handshakes over TCP, used by HTTP/1.1 and H2.
+
+### ALPN and HTTP Versions
+
+Use `alpn` for the main endpoint and `xhttp-download-alpn` for a separate downlink. Both accept `http/1.1`, `h2`, and `h3`. Separate multiple values with commas and enclose the list in one pair of double quotes. Loon preserves the configured list and selects an HTTP version for each direction based on its own security settings. When downlink ALPN is omitted, the downlink uses the default version for its security settings.
+
+| Security settings | ALPN value | HTTP version used |
+|---|---|---|
+| Plaintext | Omitted or set to supported values. Setting only `h3` on the plaintext uplink is invalid | HTTP/1.1 |
+| Standard TLS | Only `http/1.1` | HTTP/1.1 |
+| Standard TLS | Only `h3` | HTTP/3 |
+| Standard TLS | Omitted, only `h2`, or multiple values | HTTP/2 |
+| REALITY | Omitted or set to supported values | HTTP/2 |
+
+With standard TLS, `alpn="h2,http/1.1"`, `alpn="h3,h2"`, and `alpn="h3,http/1.1"` all select HTTP/2 regardless of the order. The same rules apply to a separate downlink. To use HTTP/3, enable standard TLS and specify only `h3`.
 
 ### Transport Modes
 
@@ -407,12 +438,15 @@ Session IDs allow the server to pair separate uplink and downlink requests. Sequ
 
 Direct XHTTP nodes use XMUX by default. With HTTP/2 and HTTP/3, multiple XHTTP sessions can share existing connections. HTTP/1.1 reuses connections for short `packet-up` uploads. Persistent requests use their own connections.
 
-These arguments apply to the main endpoint. The same endpoint also handles downloads when no separate downlink is configured. Limits accept a positive integer or a closed range. When all arguments are omitted or set to `0`, the defaults are `3` pool entries, `600-900` requests per entry, and a reuse lifetime of `1800-3000` seconds. When any argument is nonzero, the configured limits apply as a group and omitted limits are treated as `0`. Only one of `max-concurrency` and `max-connections` may be positive.
+These arguments apply to the main endpoint. The same endpoint also handles downloads when no separate downlink is configured. Limits accept a single value or a closed range. When all arguments are omitted or set to `0`, each connection has a request limit of `600-900` and a reuse lifetime of `1800-3000` seconds. Set any argument to a nonzero value to use custom limits. Omitted reuse counts, request limits, and reuse lifetimes are then unlimited.
+
+- **HTTP/2** supports setting both `max-concurrency` and `max-connections`. By default, each connection handles at most `250` XHTTP sessions, and up to `5` connections in the pool can accept new sessions. Actual concurrency also depends on the server's HTTP/2 stream limit and the transport mode. Loon reuses a connection with available capacity first, opens a new one as needed, and waits for capacity once the pool reaches its limit.
+- **HTTP/1.1 and HTTP/3** allow at most one positive value between `max-concurrency` and `max-connections` when using XMUX. When all arguments are omitted or set to `0`, the default is `3` connections.
 
 | Argument | Description |
 |---|---|
-| `xhttp-xmux-max-concurrency` | Maximum number of XHTTP sessions assigned concurrently to one pool entry. Loon can open a new entry when this limit is reached. `0` leaves this concurrency limit unset |
-| `xhttp-xmux-max-connections` | Number of reusable entries to maintain in the pool. With `1`, new sessions prefer the same entry while it has capacity. `0` leaves the pool size unspecified |
+| `xhttp-xmux-max-concurrency` | Maximum number of XHTTP sessions assigned concurrently to one pool entry. When the entry reaches this limit, Loon can open a connection within the pool's limits. For H2, omission or `0` uses `250`. For other versions, `0` leaves this limit unset |
+| `xhttp-xmux-max-connections` | Number of reusable entries to maintain in the pool. With `1`, at most one entry can accept new sessions. For H2, omission uses `5`. An explicit `0` in a custom group leaves this limit unset |
 | `xhttp-xmux-max-reuse-times` | Total number of session assignments per entry, including the first. `1` assigns the entry to one session. `0` leaves this count unlimited |
 | `xhttp-xmux-http-max-requests` | Total HTTP requests per entry. `0` leaves the count unlimited. H2/H3 `stream-up` needs capacity for two requests when both directions use the same endpoint |
 | `xhttp-xmux-http-max-reusable-secs` | How many seconds after creation an entry can accept new requests or sessions. `0` leaves this time limit unset |
@@ -429,7 +463,7 @@ With `stream-up` or `packet-up`, the persistent download GET can use a separate 
 | `xhttp-download-host` | Host or `:authority` for the GET. When omitted, a secured connection uses the downlink SNI if set and otherwise uses the server address |
 | `xhttp-download-path` | Base path for the GET. Defaults to `/` and may include query arguments. Use the downlink server's actual path |
 | `xhttp-download-header` | Adds one header only to the separate downlink GET. Repeat `xhttp-download-header="Name: Value"` for different names. Set Host with `xhttp-download-host` |
-| `xhttp-download-alpn` | A single HTTP version for the downlink. Plaintext uses `http/1.1`. Standard TLS supports `http/1.1`, `h2`, and `h3`. REALITY uses `h2`. The default is `h2` for a secured connection and `http/1.1` for plaintext |
+| `xhttp-download-alpn` | ALPN for the separate downlink. Enter a single value or a list such as `xhttp-download-alpn="h3,h2"`. Apply the [ALPN and HTTP version rules](#alpn-and-http-versions) using the downlink's own security settings |
 
 #### Separate Downlink · Security
 
@@ -442,17 +476,17 @@ With `stream-up` or `packet-up`, the persistent download GET can use a separate 
 | `xhttp-download-tls-cert-sha256` | Certificate SHA-256 fingerprint for a standard TLS downlink |
 | `xhttp-download-tls-pubkey-sha256` | Certificate public-key SHA-256 fingerprint for a standard TLS downlink. Takes precedence if both fingerprints are configured |
 | `xhttp-download-public-key` | REALITY public key for the downlink. Selects REALITY over H2. Leave certificate verification bypass and both standard TLS fingerprint fields unset |
-| `xhttp-download-short-id` | Downlink REALITY Short ID. Use the even-length hexadecimal value specified by the server, with at most 16 digits. Use `xhttp-download-short-id=""` if the server accepts an empty value |
+| `xhttp-download-short-id` | Downlink REALITY Short ID. Use the server's even-length hexadecimal value of up to 16 digits. Omit this argument if the server accepts an empty value. Loon treats the legacy `xhttp-download-short-id=""` as unset and omits it when saving |
 
-This example uses H3 with TLS for upload and H2 with TLS for download. Use the server-provided downlink address, port, and path.
+This example uses `alpn="h3"` to select H3 for upload and `xhttp-download-alpn="h3,h2"` to select H2 for download. Both endpoints use TLS. Use the server-provided downlink address, port, and path.
 
 ```ini
-VLESS-XHTTP-Split = VLESS,upload.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,over-tls=true,sni=upload.example.com,alpn=h3,path=/xhttp,xhttp-mode=stream-up,xhttp-download-server=download.example.com,xhttp-download-port=443,xhttp-download-sni=download.example.com,xhttp-download-over-tls=true,xhttp-download-alpn=h2,xhttp-download-path=/xhttp
+VLESS-XHTTP-Split = VLESS,upload.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,over-tls=true,sni=upload.example.com,alpn="h3",path="/xhttp",xhttp-mode=stream-up,xhttp-download-server=download.example.com,xhttp-download-port=443,xhttp-download-sni=download.example.com,xhttp-download-over-tls=true,xhttp-download-alpn="h3,h2",xhttp-download-path="/xhttp"
 ```
 
 #### Separate Downlink · XMUX
 
-These arguments apply only to separate downlink H2 and H3 connections. Each separate HTTP/1.1 download GET uses its own TCP connection. Omit the whole group to inherit the main XMUX settings. Setting any argument configures the entire downlink group independently. Group defaults, range syntax, and mutually exclusive limits follow the [XMUX rules](#xmux).
+These arguments apply only to separate downlink H2 and H3 connections. Each separate HTTP/1.1 download GET uses its own TCP connection. Omit the whole group to inherit the main XMUX settings. Setting any argument configures the downlink group independently. Apply the [XMUX defaults and limits](#xmux) for the HTTP version the downlink uses. For H2, you can configure both maximum concurrency and maximum connections.
 
 | Argument | Description |
 |---|---|
@@ -536,35 +570,50 @@ Tailscale-Exit = tailscale,auth-key="tskey-auth-replace-with-your-key",hostname=
 
 Set `exit-node` to `auto` to randomly select from the available exit nodes. When device information is refreshed, Loon keeps the current selection as long as it remains available.
 
-Example that allows tailnet devices to access local services and advertises this device as an exit node:
+### Providing Local Services or an Internet Exit
 
 ```ini
 Tailscale-Home = tailscale,hostname=loon-home,allow-inbound=true,advertise-exit-node=true,exit-fake-ip=true
 ```
 
-When `allow-inbound` or `advertise-exit-node` is enabled, Loon proactively connects this node after the VPN starts and keeps it online. Advertising an exit node requires approval in the control panel. Enable only `allow-inbound` if you only want other devices to access local services.
+Set `allow-inbound=true` to let authorized tailnet devices reach local services such as SSH through this device's Tailscale address. To let other devices select this device as their Internet exit, set `advertise-exit-node=true` and approve it in the control panel.
 
-Full argument example:
+### Advertising Subnet Routes
+
+If Loon runs on your Mac at home, you can advertise the local subnets that the Mac can reach. Other devices on the tailnet can then reach devices such as a NAS through that Mac. Use CIDR notation for IPv4 and IPv6 subnets. Separate multiple subnets with commas and enclose the entire list in double quotes.
 
 ```ini
-Tailscale = tailscale,control-url="https://controlplane.tailscale.com",auth-key="tskey-auth-replace-with-your-key",hostname=loon-iphone,exit-node=auto,accept-routes=true,accept-dns=true,magic-dns=true,allow-inbound=false,advertise-exit-node=false,exit-fake-ip=true,path-mode=auto,mtu=1280,idle-session-timeout=300,ip-mode=prefer-v4,server-dns="223.5.5.5,https://dns.example.com/dns-query",udp=true,block-quic=true
+Tailscale-Home-Subnet = tailscale,hostname=loon-home,advertise-routes="192.168.2.0/24,fd12:3456:789a:1::/64"
+```
+
+Replace the example subnets with your own. After the VPN starts and joins the tailnet, confirm that the subnet routes are approved in the control panel so authorized devices can use them. When advertising only subnets, you can omit `allow-inbound` and `advertise-exit-node`. Check the advertising device's Tailscale node status page for approved subnets.
+
+If the device accessing the subnet also uses Loon, keep the default `accept-routes=true` on its Tailscale node in the same tailnet. In rule mode, use `IP-CIDR` or `IP-CIDR6` to route the destination subnet through that device's Tailscale node.
+
+### Arguments
+
+This example lists the available arguments. `advertise-routes=""` leaves subnet advertisement disabled.
+
+```ini
+Tailscale = tailscale,control-url="https://controlplane.tailscale.com",auth-key="tskey-auth-replace-with-your-key",hostname=loon-iphone,exit-node=auto,accept-routes=true,accept-dns=true,magic-dns=true,allow-inbound=false,advertise-exit-node=false,advertise-routes="",exit-fake-ip=true,path-mode=auto,mtu=1280,idle-session-timeout=300,ip-mode=prefer-v4,server-dns="223.5.5.5,https://dns.example.com/dns-query",udp=true,block-quic=true
 ```
 
 | Argument | Default | Description |
 |---|---|---|
 | `auth-key` | Omitted | Auth Key used to register the device. A valid key normally avoids browser sign-in; omit this argument to use browser authorization. Enter the key itself here, not a browser authorization URL |
 | `control-url` | `https://controlplane.tailscale.com` | Control server URL. This argument can be omitted; specify the corresponding HTTP or HTTPS URL when using a custom control server |
-| `hostname` | Automatically generated | Device name used after this device joins the Tailscale network; this is distinct from the node name in Loon |
+| `hostname` | Automatically generated | Device name used when joining the tailnet. When Loon first creates an identity, it generates a platform-specific name in the form `loon-iOS-xxxxxx`, `loon-MacOS-xxxxxx`, or `loon-tvOS-xxxxxx`, ending in six hexadecimal characters |
 | `exit-node` | `none` | Device used as the Internet exit. `none` disables exit-node routing; `auto` selects one automatically. You can also specify a device name, full MagicDNS name, or Tailscale IP address |
-| `accept-routes` | `true` | Use subnet routes advertised by devices. This allows access to other devices on their local networks, such as reaching a NAS through a Mac at home |
+| `accept-routes` | `true` | Use approved subnet routes advertised by other tailnet devices, such as a route through your Mac to a NAS at home. Set this on the device accessing the subnet |
 | `accept-dns` | `true` | Accept DNS servers, split-DNS rules, and search domains provided by Tailscale. When using an exit node, Loon selects DNS according to the provided settings or sends queries through the exit node. When disabled, ordinary public domains use Loon's existing DNS flow, while device MagicDNS names can still be resolved from downloaded device information |
 | `magic-dns` | `true` | Automatically add routing rules for full MagicDNS names and device IP addresses from device information. When MagicDNS is enabled for the tailnet, Loon also adds a rule for its domain suffix. Matching requests use this node independently of `accept-dns` |
 | `allow-inbound` | `false` | Allow authorized tailnet devices to connect to local TCP or UDP services, such as SSH or HTTP, through this device's Tailscale address |
 | `advertise-exit-node` | `false` | Advertise this device as an exit node. After approval in the control panel, other tailnet devices can select it as their exit; this device's Loon rules determine how Internet traffic is forwarded |
+| `advertise-routes` | Omitted | Advertise reachable IPv4 or IPv6 subnets. After approval, authorized tailnet devices can access them. Supports multiple CIDR prefixes. Advertising an IPv6 subnet requires `mtu=1280`. Use `advertise-exit-node` to advertise `0.0.0.0/0` or `::/0` |
 | `exit-fake-ip` | `true` | When this device acts as an exit and handles client DNS queries, return Fake IP addresses for eligible A or AAAA queries. During forwarding, Loon uses the address to recover the domain name and applies local domain rules. Set to `false` to return real IP addresses |
 | `path-mode` | `auto` | `auto` selects the path automatically, attempting a direct P2P connection and using a DERP relay when necessary; `derp` uses DERP relays only |
-| `mtu` | `1280` | MTU of the inner IP packet. Values from `576` through `1280` are allowed; values below `1280` require `ip-mode=v4-only` |
-| `idle-session-timeout` | `300` | Session idle timeout, in seconds, after all traffic connections have closed. Enter a non-negative integer; `0` disables idle shutdown. The node reconnects the next time it is used, while the saved identity is retained. This value is fixed at `0` when `allow-inbound` or `advertise-exit-node` is enabled |
+| `mtu` | `1280` | MTU of IP packets inside the tunnel. Accepts `576` through `1280`. Values below `1280` require `ip-mode=v4-only` and restrict subnet advertisement to IPv4 |
+| `idle-session-timeout` | `300` | Session idle timeout in seconds. `0` disables idle shutdown. After shutdown, the node reconnects with its existing identity the next time it is used. When inbound access, exit node advertisement, or any subnet advertisement is enabled, Loon connects the node when the VPN starts and sets the idle timeout to `0` |
 | `ip-mode` | Unspecified | Address-family policy: `v4-only`, `dual`, `prefer-v4`, `prefer-v6`, or `v6-only`. This affects the IPv4 or IPv6 addresses used for domain resolution and destination connections |
 | `server-dns` | Not set | DNS used to resolve domain names in control-server, relay-server, and similar connection addresses. See [Node DNS](#node-dns) for the format. This does not replace DNS settings provided by Tailscale |
 | `udp` | `true` | Whether to forward application UDP traffic. This is not a P2P switch; set `path-mode=derp` to use relays only |

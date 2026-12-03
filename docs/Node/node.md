@@ -11,7 +11,7 @@ sidebar_position: 1
 节点名称 = 协议,服务器,端口,协议必填参数,可选参数
 ```
 
-参数使用英文逗号分隔。密码、路径或参数值中含有英文逗号时，请使用双引号包裹。
+参数使用英文逗号分隔。字段值中的英文逗号放在同一对双引号内。具体字段及示例见[双引号写法](#双引号写法)。
 
 :::note
 
@@ -35,6 +35,23 @@ Loon 不提供代理节点。服务器地址、端口、密码、密钥等信息
 | `tls-profile` | TLS ClientHello 指纹，可使用 `global`、`default`、`safari-ios18`、`safari-ios-26`、`chrome`、`chrome147` |
 | `tls-cert-sha256` | 服务器证书的 SHA-256 指纹 |
 | `tls-pubkey-sha256` | 服务器证书公钥的 SHA-256 指纹；同时配置两种指纹时优先使用此项 |
+
+### 双引号写法
+
+在配置文本中，用一对英文双引号包裹**整个字段值**。例如 `alpn="h3,h2"` 中的逗号属于 ALPN 列表，`path="/xhttp?tags=a,b"` 中的逗号属于路径所含的查询参数。节点编辑页直接填写原值，生成配置文本时由 Loon 加上外层引号。
+
+| 字段 | Loon 生成配置时的写法 |
+|---|---|
+| VLESS、VMess 的 UUID，Trojan 密码 | 保留位置参数的双引号，例如 `"UUID"`、`"abc,123"` |
+| REALITY 公钥 | `public-key="公钥"`，独立下行使用 `xhttp-download-public-key="公钥"` |
+| XHTTP 主端点 | `path="/xhttp"`、`host="proxy.example.com"`、`alpn="h2"` |
+| XHTTP 独立下行 | `xhttp-download-path="/xhttp"`、`xhttp-download-host="download.example.com"`、`xhttp-download-alpn="h3,h2"` |
+| XHTTP 请求头 | 每个头写一个参数，例如 `xhttp-header="Accept-Language: zh-CN,en-US"`，独立下行使用 `xhttp-download-header` |
+| XHTTP 填充、会话 ID 与序号 | `xhttp-padding-key`、`xhttp-session-id-key`、`xhttp-session-id-table`、`xhttp-seq-key`、`xhttp-download-padding-key`、`xhttp-download-session-id-key` 的值加双引号 |
+| gRPC 服务名或方法路径 | `grpc-service-name="vless-grpc"` 或 `grpc-service-name="/edge/BridgeMulti"` |
+| 节点 DNS | `server-dns="223.5.5.5,https://dns.example.com/dns-query"`，单个服务器也带双引号 |
+
+上述字段原先的无引号单值写法仍可读取，例如 `path=/xhttp` 和 `grpc-service-name=vless-grpc`。模式、布尔值、数字和 XMUX 区间直接写，例如 `xhttp-mode=stream-one,udp=true,xhttp-xmux-max-concurrency=100-250`。REALITY 的非空 Short ID 直接写十六进制值。VLESS Encryption 的 `encryption-public-keys` 直接写公钥，多个公钥用英文点号连接。
 
 ### 节点 DNS
 
@@ -248,14 +265,14 @@ VLESS Encryption 只用于 VLESS。它可用于 TCP、WebSocket、HTTP 混淆、
 | 组合 | 支持范围 |
 |---|---|
 | Vision，Encryption 关闭 | TCP + TLS 或 REALITY |
-| Vision，Encryption 开启 | 支持 Encryption 的 TCP、WebSocket、HTTP 混淆、gRPC 和 XHTTP。使用 REALITY + XHTTP 时，`alpn` 省略或填单个 `h2` |
+| Vision，Encryption 开启 | 支持 Encryption 的 TCP、WebSocket、HTTP 混淆、gRPC 和 XHTTP。REALITY + XHTTP 固定使用 H2，见 [ALPN 与 HTTP 版本](#alpn-与-http-版本) |
 
 开启 Encryption 时，`xtls-rprx-vision` 拒绝发往 UDP/443 的数据报，`xtls-rprx-vision-udp443` 允许。转发 UDP 须设置 `udp=true`。需要转发 QUIC 时，还要设置 `block-quic=false`。
 
 VLESS + XHTTP + REALITY + Encryption + Vision 示例。把地址、UUID、路径和两种公钥替换为服务端提供的值。
 
 ```ini
-VLESS-Encrypted-XHTTP = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,path=/xhttp,host=vless.example.com,alpn=h2,xhttp-mode=stream-one,xhttp-xmux-max-connections=1,over-tls=true,sni=www.example.com,public-key="LgJ9bNTyUqBLFkDA12-QgEL7c1yQ1ztk-V1Q-3OLXSk",short-id=164168844958a16d,encryption-mode=native,encryption-rtt=0rtt,encryption-public-keys="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY",flow=xtls-rprx-vision,udp=true
+VLESS-Encrypted-XHTTP = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,path="/xhttp",host="vless.example.com",alpn="h2",xhttp-mode=stream-one,xhttp-xmux-max-connections=1,over-tls=true,sni=www.example.com,public-key="LgJ9bNTyUqBLFkDA12-QgEL7c1yQ1ztk-V1Q-3OLXSk",short-id=164168844958a16d,encryption-mode=native,encryption-rtt=0rtt,encryption-public-keys=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY,flow=xtls-rprx-vision,udp=true
 ```
 
 ## Trojan
@@ -286,9 +303,9 @@ VLESS、VMess 和 Trojan 均可设置 `transport=grpc`，在 HTTP/2 上转发 TC
 
 ```ini
 [Proxy]
-VLESS-gRPC = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=grpc,grpc-service-name=vless-grpc,over-tls=true,sni=vless.example.com,udp=true
-VMess-gRPC = VMess,vmess.example.com,8080,aes-128-gcm,"52396e06-041a-4cc2-be5c-8525eb457809",alterId=0,transport=grpc,grpc-service-name=vmess-grpc,over-tls=false,udp=true
-Trojan-gRPC = Trojan,trojan.example.com,443,"password",transport=grpc,grpc-service-name=trojan-grpc,grpc-mode=multi,grpc-mux-max-streams=8,host=grpc.example.com,sni=trojan.example.com,udp=true
+VLESS-gRPC = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=grpc,grpc-service-name="vless-grpc",over-tls=true,sni=vless.example.com,udp=true
+VMess-gRPC = VMess,vmess.example.com,8080,aes-128-gcm,"52396e06-041a-4cc2-be5c-8525eb457809",alterId=0,transport=grpc,grpc-service-name="vmess-grpc",over-tls=false,udp=true
+Trojan-gRPC = Trojan,trojan.example.com,443,"password",transport=grpc,grpc-service-name="trojan-grpc",grpc-mode=multi,grpc-mux-max-streams=8,host=grpc.example.com,sni=trojan.example.com,udp=true
 ```
 
 ### gRPC 参数
@@ -302,7 +319,7 @@ Trojan-gRPC = Trojan,trojan.example.com,443,"password",transport=grpc,grpc-servi
 | `host` | HTTP/2 请求的 `:authority`，用于服务端或反向代理的请求路由。普通 TLS 省略时优先使用 `sni`，再使用节点域名，节点为 IP 时使用 IP 和端口。明文 H2 使用节点域名或 IP 和端口。REALITY 省略时使用节点地址和端口 |
 | `udp` | 设为 `true` 允许转发业务 UDP，每个 UDP 会话占用一个 gRPC 流。TCP 和 UDP 可共享同一条 H2 连接 |
 
-自定义方法路径也写入 `grpc-service-name`。例如 `/edge/BridgeMulti` 直接指定方法路径，`/edge/Bridge|BridgeMulti` 则分别为 `gun` 和 `multi` 指定方法名。
+自定义方法路径也写入 `grpc-service-name`。例如 `grpc-service-name="/edge/BridgeMulti"` 直接指定方法路径，`grpc-service-name="/edge/Bridge|BridgeMulti"` 则分别为 `gun` 和 `multi` 指定方法名。
 
 ### gRPC 安全设置
 
@@ -312,7 +329,7 @@ Trojan-gRPC = Trojan,trojan.example.com,443,"password",transport=grpc,grpc-servi
 | 明文 HTTP/2（h2c） | 明确设置 `over-tls=false`，服务端也需使用明文 HTTP/2 |
 | REALITY | 填写服务端提供的 `public-key`、`sni`，按需填写 `short-id` 和 `tls-profile`，并设置 `over-tls=true` |
 
-gRPC 固定使用 HTTP/2。`alpn` 可省略，显式填写时只接受 `h2`。`host` 控制 HTTP 请求路由，`sni` 控制 TLS 或 REALITY 握手。
+gRPC 固定使用 HTTP/2。`alpn` 可省略，显式填写时只有单值 `h2` 有效。`host` 控制 HTTP 请求路由，`sni` 控制 TLS 或 REALITY 握手。
 
 VLESS 可叠加 [VLESS Encryption](#vless-encryption)，每个 gRPC 调用各自建立加密会话。使用 [XTLS Vision](#xtls-vision) 时须开启 Encryption。
 
@@ -324,9 +341,9 @@ XHTTP 是 VLESS、VMess 和 Trojan 的传输方式，支持 HTTP/1.1、HTTP/2 �
 
 ```ini
 [Proxy]
-VLESS-XHTTP = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,path=/xhttp,host=vless.example.com,over-tls=true,sni=vless.example.com,alpn=h2,xhttp-mode=packet-up,udp=true
-VMess-XHTTP = VMess,vmess.example.com,443,aes-128-gcm,"52396e06-041a-4cc2-be5c-8525eb457809",alterId=0,transport=xhttp,path=/xhttp,host=vmess.example.com,over-tls=true,sni=vmess.example.com,alpn=http/1.1,xhttp-mode=stream-up,udp=true
-Trojan-XHTTP = Trojan,trojan.example.com,443,"password",transport=xhttp,path=/xhttp,host=trojan.example.com,sni=trojan.example.com,alpn=h2,xhttp-mode=stream-one,udp=true
+VLESS-XHTTP = VLESS,vless.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,path="/xhttp",host="vless.example.com",over-tls=true,sni=vless.example.com,alpn="h2,http/1.1",xhttp-mode=packet-up,udp=true
+VMess-XHTTP = VMess,vmess.example.com,443,aes-128-gcm,"52396e06-041a-4cc2-be5c-8525eb457809",alterId=0,transport=xhttp,path="/xhttp",host="vmess.example.com",over-tls=true,sni=vmess.example.com,alpn="http/1.1",xhttp-mode=stream-up,udp=true
+Trojan-XHTTP = Trojan,trojan.example.com,443,"password",transport=xhttp,path="/xhttp",host="trojan.example.com",sni=trojan.example.com,alpn="h2",xhttp-mode=stream-one,udp=true
 ```
 
 ### 基础参数
@@ -337,12 +354,26 @@ Trojan-XHTTP = Trojan,trojan.example.com,443,"password",transport=xhttp,path=/xh
 | `path` | XHTTP 请求的基础路径，默认 `/`，可包含查询参数。请与服务端设置一致 |
 | `host` | HTTP 请求的 Host，在 HTTP/2 和 HTTP/3 中对应 `:authority`。省略时优先使用 `sni`，再使用节点服务器地址 |
 | `over-tls` | VLESS、VMess 可用 `true` 开启普通 TLS，或用 `false` 使用明文 HTTP/1.1。Trojan 默认使用 TLS，配置 REALITY 公钥时使用 REALITY |
-| `alpn` | 指定 HTTP 版本。普通 TLS 支持 `http/1.1`、`h2` 和 `h3`，省略时用 `h2`。明文使用 `http/1.1`，REALITY 使用 `h2` |
+| `alpn` | 主端点的 ALPN，可填单值或用英文逗号分隔的列表，如 `alpn="h2,http/1.1"`。实际 HTTP 版本按下表选择 |
 | `xhttp-mode` | 支持 `auto`、`packet-up`、`stream-up`、`stream-one`，默认 `auto` |
-| `public-key`、`short-id`、`sni` | 使用 REALITY 时，分别填写服务端公钥、Short ID 和服务器名称，`alpn` 可省略或设为 `h2` |
-| `udp` | 设为 `true` 后允许经 XHTTP 转发业务 UDP。HTTP/3 的 UDP 是节点连接自身的传输方式，由 `alpn=h3` 选择 |
+| `public-key`、`short-id`、`sni` | 使用 REALITY 时，分别填写服务端公钥、Short ID 和服务器名称，实际使用 H2 |
+| `udp` | 设为 `true` 后允许经 XHTTP 转发业务 UDP。HTTP/3 的 UDP 是节点连接自身的传输方式，使用普通 TLS 和 `alpn="h3"` 选择 |
 
 普通 TLS 的证书校验和指纹配置见[通用参数](#通用参数)。`tls-profile` 适用于使用 TCP 的 TLS 或 REALITY 握手，即 HTTP/1.1 或 H2。
+
+### ALPN 与 HTTP 版本
+
+主端点使用 `alpn`，独立下行使用 `xhttp-download-alpn`。两项都支持 `http/1.1`、`h2` 和 `h3`，多值用逗号分隔，并用同一对双引号包裹。Loon 保留配置中的列表，上下行分别按各自的安全设置选定一个实际 HTTP 版本。省略下行 ALPN 时，直接使用下行安全设置对应的默认版本。
+
+| 安全设置 | ALPN 配置值 | 实际 HTTP 版本 |
+|---|---|---|
+| 明文 | 省略或填写受支持的值。明文上行单填 `h3` 时配置无效 | HTTP/1.1 |
+| 普通 TLS | 只填 `http/1.1` | HTTP/1.1 |
+| 普通 TLS | 只填 `h3` | HTTP/3 |
+| 普通 TLS | 省略、只填 `h2`，或填多个值 | HTTP/2 |
+| REALITY | 省略或填写受支持的 ALPN 值 | HTTP/2 |
+
+普通 TLS 下，`alpn="h2,http/1.1"`、`alpn="h3,h2"` 和 `alpn="h3,http/1.1"` 都选择 HTTP/2，顺序不影响结果。独立下行也采用相同规则。要使用 HTTP/3，启用普通 TLS 并只填 `h3`。
 
 ### 传输模式
 
@@ -407,12 +438,15 @@ HTTP/1.1、HTTP/2 和 HTTP/3 都支持三种显式模式。模式应与服务端
 
 直连 XHTTP 节点默认启用 XMUX。HTTP/2、HTTP/3 可把多个 XHTTP 会话复用到已有连接。HTTP/1.1 的复用只用于 `packet-up` 的短上传请求，持续的请求各用自己的连接。
 
-下面各项作用于主端点。没有独立下行时，主端点也承载下载。额度类参数可以填正整数或闭区间。整组省略或均为 `0` 时，默认连接数量为 `3`，请求额度为 `600-900`，复用时限为 `1800-3000` 秒。任一项为非零值时，使用这组自定义额度，省略的额度按 `0` 处理。`max-concurrency` 和 `max-connections` 只能有一项为正值。
+下面各项作用于主端点。没有独立下行时，主端点也承载下载。额度类参数可以填单值或闭区间。整组省略或均为 `0` 时，每个连接的请求额度为 `600-900`，复用时限为 `1800-3000` 秒。设置任一非零项后使用自定义额度，省略的复用次数、请求额度和复用时限均为不限。
+
+- **HTTP/2** 可以同时设置 `max-concurrency` 和 `max-connections`。默认每条连接最多承载 `250` 个 XHTTP 会话，池内最多有 `5` 条可分配新会话的连接。实际并发还受服务端允许的 HTTP/2 流数和传输模式限制。Loon 优先复用有空位的连接，需要时增加连接，达到池上限后等待空位。
+- **HTTP/1.1 和 HTTP/3** 使用 XMUX 时，`max-concurrency` 和 `max-connections` 至多有一项为正值。整组省略或均为 `0` 时，默认连接数量为 `3`。
 
 | 参数 | 说明 |
 |---|---|
-| `xhttp-xmux-max-concurrency` | 一个连接池条目可同时分配给多少个 XHTTP 会话。达到上限时，可开新的条目。`0` 表示不设置此并发额度 |
-| `xhttp-xmux-max-connections` | 连接池中保持多少个可复用条目。设为 `1` 时，新会话优先使用同一个仍有额度的条目。`0` 表示不指定条目数量 |
+| `xhttp-xmux-max-concurrency` | 一个连接池条目可同时分配给多少个 XHTTP 会话。达到上限时可按连接池的额度新建连接。H2 省略或填 `0` 时取 `250`，其他版本填 `0` 代表不指定此额度 |
+| `xhttp-xmux-max-connections` | 连接池中保持多少个可复用条目。设为 `1` 时最多保留一个可继续分配的条目。H2 省略此项时取 `5`。自定义组中显式填 `0` 时不设此数量上限 |
 | `xhttp-xmux-max-reuse-times` | 一个条目累计可分配给多少个会话，包含第一次分配。`1` 使该条目只分配给一个会话。`0` 表示不限此次数 |
 | `xhttp-xmux-http-max-requests` | 一个条目累计可发送的 HTTP 请求数。`0` 表示不限。同一个端点承载上下行的 H2/H3 `stream-up` 应为两个请求留出额度 |
 | `xhttp-xmux-http-max-reusable-secs` | 条目自建立起可继续分配新请求或会话的时限，单位为秒。`0` 表示不设此时限 |
@@ -429,7 +463,7 @@ HTTP/1.1、HTTP/2 和 HTTP/3 都支持三种显式模式。模式应与服务端
 | `xhttp-download-host` | GET 的 Host 或 `:authority`。省略时，安全连接优先用下行 SNI，否则使用下行服务器地址 |
 | `xhttp-download-path` | GET 的基础路径，默认 `/`，可包含查询参数。填写下行服务实际使用的路径 |
 | `xhttp-download-header` | 只加到独立下行 GET。可重复写 `xhttp-download-header="名称: 值"`，每个名称写一次。用 `xhttp-download-host` 设置 Host |
-| `xhttp-download-alpn` | 下行的 HTTP 版本，填写一个值。明文只用 `http/1.1`，普通 TLS 可用 `http/1.1`、`h2`、`h3`，REALITY 用 `h2`。有安全层时默认 `h2`，明文默认 `http/1.1` |
+| `xhttp-download-alpn` | 独立下行的 ALPN，可填单值或列表，如 `xhttp-download-alpn="h3,h2"`。按下行自己的安全设置套用 [ALPN 与 HTTP 版本](#alpn-与-http-版本) |
 
 #### 独立下行 · 安全
 
@@ -442,17 +476,17 @@ HTTP/1.1、HTTP/2 和 HTTP/3 都支持三种显式模式。模式应与服务端
 | `xhttp-download-tls-cert-sha256` | 普通 TLS 下行的证书 SHA-256 指纹 |
 | `xhttp-download-tls-pubkey-sha256` | 普通 TLS 下行证书的公钥 SHA-256 指纹，两种指纹同时填写时优先用此项 |
 | `xhttp-download-public-key` | 下行 REALITY 公钥。填写后下行使用 REALITY + H2，证书校验跳过和两项普通 TLS 指纹留空 |
-| `xhttp-download-short-id` | 下行 REALITY 的 Short ID，填服务端要求的偶数位十六进制字符串，最多 16 位。服务端允许空值时可写 `xhttp-download-short-id=""` |
+| `xhttp-download-short-id` | 下行 REALITY 的 Short ID，填服务端要求的偶数位十六进制字符串，最多 16 位。服务端允许空值时省略此项。旧配置中的 `xhttp-download-short-id=""` 会按未设置处理，重新保存时省略 |
 
-例如，上行使用 H3 + TLS，下行使用 H2 + TLS。下行服务器、端口和路径由服务端提供。
+例如，上行用 `alpn="h3"` 选择 H3，下行用 `xhttp-download-alpn="h3,h2"` 选择 H2。两端各自启用 TLS，下行服务器、端口和路径由服务端提供。
 
 ```ini
-VLESS-XHTTP-Split = VLESS,upload.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,over-tls=true,sni=upload.example.com,alpn=h3,path=/xhttp,xhttp-mode=stream-up,xhttp-download-server=download.example.com,xhttp-download-port=443,xhttp-download-sni=download.example.com,xhttp-download-over-tls=true,xhttp-download-alpn=h2,xhttp-download-path=/xhttp
+VLESS-XHTTP-Split = VLESS,upload.example.com,443,"52396e06-041a-4cc2-be5c-8525eb457809",transport=xhttp,over-tls=true,sni=upload.example.com,alpn="h3",path="/xhttp",xhttp-mode=stream-up,xhttp-download-server=download.example.com,xhttp-download-port=443,xhttp-download-sni=download.example.com,xhttp-download-over-tls=true,xhttp-download-alpn="h3,h2",xhttp-download-path="/xhttp"
 ```
 
 #### 独立下行 · XMUX
 
-只作用于独立下行的 H2 或 H3 连接。HTTP/1.1 独立下行的每个 GET 各使用一个 TCP 连接。整组不填时继承主节点的 XMUX 设置，一旦设置其中任一字段，下行就独立采用这组设置。下行的整组默认值、区间写法和额度互斥规则与 [XMUX](#xmux) 相同。
+只作用于独立下行的 H2 或 H3 连接。HTTP/1.1 独立下行的每个 GET 各使用一个 TCP 连接。整组不填时继承主节点的 XMUX 设置，一旦设置其中任一字段，下行就独立采用这组设置。按下行实际使用的 HTTP 版本应用 [XMUX](#xmux) 的默认值和额度规则。H2 可同时设置最大并发数和最大连接数。
 
 | 参数 | 说明 |
 |---|---|
@@ -536,35 +570,50 @@ Tailscale-Exit = tailscale,auth-key="tskey-auth-替换为你的密钥",hostname=
 
 将 `exit-node` 改为 `auto`，会从可用的出口设备中随机选择一个；当前选择仍可用时，刷新设备资料会继续使用它。
 
-允许组网设备访问本机服务，并将本机发布为出口的示例
+### 提供本机服务或互联网出口
 
 ```ini
 Tailscale-Home = tailscale,hostname=loon-home,allow-inbound=true,advertise-exit-node=true,exit-fake-ip=true
 ```
 
-开启 `allow-inbound` 或 `advertise-exit-node` 后，Loon 会在 VPN 启动后主动连接这个节点，并保持它在线。作为出口需要在控制后台批准。只想访问本机服务时，开启 `allow-inbound` 即可。
+`allow-inbound=true` 让有权限的组网设备通过本机的 Tailscale 地址访问本机服务，例如 SSH。若要让其他设备选本机作为互联网出口，设置 `advertise-exit-node=true`，并在控制后台批准。
 
-完整参数示例：
+### 发布子网路由
+
+如果家里的 Mac 运行 Loon，可以把它能访问的局域网网段发布到组网。这样其他组网设备就可以通过这台 Mac 访问局域网里的 NAS 等设备。IPv4 和 IPv6 网段都使用 CIDR 格式，多个网段用英文逗号分隔，并用一对双引号包住整个值。
 
 ```ini
-Tailscale = tailscale,control-url="https://controlplane.tailscale.com",auth-key="tskey-auth-替换为你的密钥",hostname=loon-iphone,exit-node=auto,accept-routes=true,accept-dns=true,magic-dns=true,allow-inbound=false,advertise-exit-node=false,exit-fake-ip=true,path-mode=auto,mtu=1280,idle-session-timeout=300,ip-mode=prefer-v4,server-dns="223.5.5.5,https://dns.example.com/dns-query",udp=true,block-quic=true
+Tailscale-Home-Subnet = tailscale,hostname=loon-home,advertise-routes="192.168.2.0/24,fd12:3456:789a:1::/64"
+```
+
+把示例中的网段换成自己的实际网段。VPN 启动并入网后，在控制后台确认这些子网路由已获批，其他有权限的组网设备才能使用。只发布子网时，`allow-inbound` 和 `advertise-exit-node` 可省略。已获批的网段可在发布方的 Tailscale 节点运行状态页查看。
+
+如果访问方也使用 Loon，在同一组网的 Tailscale 节点上保留默认的 `accept-routes=true`，并在规则模式下用 `IP-CIDR` 或 `IP-CIDR6` 把目标网段分流到访问方自己的 Tailscale 节点。
+
+### 参数说明
+
+下面的示例列出了可用参数，其中 `advertise-routes=""` 表示不发布子网。
+
+```ini
+Tailscale = tailscale,control-url="https://controlplane.tailscale.com",auth-key="tskey-auth-替换为你的密钥",hostname=loon-iphone,exit-node=auto,accept-routes=true,accept-dns=true,magic-dns=true,allow-inbound=false,advertise-exit-node=false,advertise-routes="",exit-fake-ip=true,path-mode=auto,mtu=1280,idle-session-timeout=300,ip-mode=prefer-v4,server-dns="223.5.5.5,https://dns.example.com/dns-query",udp=true,block-quic=true
 ```
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|
 | `auth-key` | 不填写 | 用于注册设备的 Auth Key。使用有效密钥时通常不需要网页登录；省略此项使用网页授权。这里填写密钥，不填写网页授权 URL |
 | `control-url` | `https://controlplane.tailscale.com` | 控制服务器地址，可省略；使用自定义控制服务器时填写对应的 HTTP／HTTPS URL |
-| `hostname` | 自动生成 | 本机加入 Tailscale 网络后的设备名称，与 Loon 中的节点名称不同 |
+| `hostname` | 自动生成 | 本机加入组网时使用的设备名称。首次创建身份时，按平台生成 `loon-iOS-xxxxxx`、`loon-MacOS-xxxxxx` 或 `loon-tvOS-xxxxxx`，末尾是 6 位十六进制字符 |
 | `exit-node` | `none` | 互联网出口设备。`none` 表示不使用出口；`auto` 自动选择；也可填写设备名称、完整 MagicDNS 名称或 Tailscale IP |
-| `accept-routes` | `true` | 使用设备提供的子网路由，通过 Tailscale 设备访问它所在局域网的其他设备，例如通过家里的 Mac 访问 NAS |
+| `accept-routes` | `true` | 使用其他组网设备已获批的子网路由，例如通过家里的 Mac 访问 NAS。由访问方设置 |
 | `accept-dns` | `true` | 接受 Tailscale 下发的 DNS 服务器、域名分流和搜索域设置。使用出口时，按下发设置选择 DNS 或通过出口设备查询；关闭后，普通公网域名使用 Loon 原有 DNS 流程，设备 MagicDNS 仍可根据已下发资料解析 |
 | `magic-dns` | `true` | 根据设备资料自动添加完整 MagicDNS 域名和设备 IP 的分流规则；tailnet 启用 MagicDNS 时，也添加所属域名后缀规则。匹配的请求使用此节点，与 `accept-dns` 独立 |
 | `allow-inbound` | `false` | 允许有访问权限的组网设备通过本机的 Tailscale 地址连接本机 TCP 或 UDP 服务，例如 SSH 或 HTTP |
 | `advertise-exit-node` | `false` | 将本机发布为出口节点。经控制后台批准后，其他组网设备可选本机作为出口，互联网流量由本机的 Loon 规则决定如何转发 |
+| `advertise-routes` | 不填写 | 发布本机可访问的 IPv4 或 IPv6 子网，获批后允许有权限的组网设备访问。支持多个 CIDR。发布 IPv6 子网时，`mtu` 必须为 `1280`。如需发布 `0.0.0.0/0` 或 `::/0`，使用 `advertise-exit-node` |
 | `exit-fake-ip` | `true` | 本机作为出口并处理客户端 DNS 查询时，对符合条件的 A 或 AAAA 查询返回 Fake IP。转发时用该地址找回域名，再按本机的域名规则分流。设为 `false` 时返回真实 IP |
 | `path-mode` | `auto` | `auto` 自动选择通路，尝试 P2P 直连并在需要时使用 DERP 中继；`derp` 仅使用 DERP 中继 |
-| `mtu` | `1280` | 内层 IP 包的 MTU。允许 `576`～`1280`；小于 `1280` 时必须同时设置 `ip-mode=v4-only` |
-| `idle-session-timeout` | `300` | 没有业务连接后的会话空闲关闭时间，填写非负整数，单位为秒；`0` 表示不因空闲关闭。关闭后，下次使用节点会重新连接，已保存的身份保留。开启 `allow-inbound` 或 `advertise-exit-node` 时，此值固定为 `0` |
+| `mtu` | `1280` | 隧道内 IP 包的 MTU，允许 `576`～`1280`。小于 `1280` 时必须使用 `ip-mode=v4-only`，且只能发布 IPv4 子网 |
+| `idle-session-timeout` | `300` | 会话空闲关闭时间，单位为秒，`0` 表示不因空闲关闭。关闭后再次使用时会用已有身份重新连接。开启入站、发布出口或发布任一子网时，VPN 启动后会主动连接该节点，并将空闲超时设为 `0` |
 | `ip-mode` | 未指定 | 地址族策略，支持 `v4-only`、`dual`、`prefer-v4`、`prefer-v6`、`v6-only`；影响域名解析及目标连接使用的 IPv4／IPv6 地址 |
 | `server-dns` | 未设置 | 解析控制服务器、中继服务器等连接地址中的域名时使用的 DNS，格式见上方“节点 DNS”；不会替换 Tailscale 下发的 DNS 设置 |
 | `udp` | `true` | 是否允许业务 UDP 转发；此项不是 P2P 开关，仅使用中继请设置 `path-mode=derp` |
