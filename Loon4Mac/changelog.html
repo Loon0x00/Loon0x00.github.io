@@ -191,13 +191,17 @@
       <h1>更新日志</h1>
       <p class="intro">查看 Loon for Mac 的功能更新、体验优化与问题修复。最新版本始终排列在最前。</p>
       <div class="summary" aria-label="版本统计">
-        <span>29 个历史版本</span>
-        <span>最新版本 0.5.0 (1022)</span>
+        <span>30 个历史版本</span>
+        <span>最新版本 0.5.0 (1023)</span>
       </div>
     </header>
 
     <section class="releases" aria-label="版本列表">
       <!-- 发布新版本时，请将新的 article 插在这里，并同步更新上方版本统计。 -->
+      <article id="build-1023">
+        <div class="release-head"><div><h2>0.5.0 alpha</h2><time datetime="2026-12-03">2026 年 12 月 3 日</time></div><span class="build">Build 1023</span></div>
+        <ul><li>重新设计 Wi-Fi 共享。 在「网关 → Wi-Fi 共享」可设置 HTTP 和 SOCKS5 端口、外部流量 MITM，并查看和复制当前监听地址。支持通过 Wi-Fi 和以太网共享，网络变化后会自动更新监听地址。</li><li>新增共享设备详情。 可查看在线设备的当前连接数、上传和下载流量，并在当前共享会话中为设备改名或更换图标。</li><li>改进节点和策略组操作。 两处统一使用节点右键菜单，可查看节点信息、测速和运行节点脚本。测速结果会直接更新到节点卡片。</li><li>Tailscale 支持发布 IPv4 和 IPv6 子网路由。 运行状态页可查看子网路由与直连或 DERP 中继状态，并对在线设备执行 Ping。</li><li>扩展 XHTTP 代理链支持。 VLESS、VMess 和 Trojan 可通过 HTTP/1.1、HTTP/2 或 HTTP/3 在代理链中转发 TCP 和 UDP，支持独立下行。改进 XHTTP 和 gRPC 的链内连接复用，并修复部分 XHTTP 节点连接超时的问题。</li><li>Host Map 支持一对多。 可将一个域名或 IP 映射到多个 IPv4、IPv6 地址，也可为域名、域名别名的目标或指定 Wi-Fi 配置多个 DNS 服务器。</li><li>改进启动与配置切换。 修复辅助工具检查超时可能导致启动引导卡住的问题，并改进从菜单栏切换配置或导入配置后的生效流程。</li><li>更新内置配置示例，补齐 include-tun、Host Map 一对多、XHTTP、gRPC、OpenSnell、Mieru 和 Tailscale 的用法。优化 Hysteria2 和 HTTP/3 传输，修复 OpenSnell 大块 TCP 写入失败以及 Tailscale、WireGuard 密钥切换时可能丢包的问题</li></ul>
+      </article>
       <article id="build-1022">
         <div class="release-head"><div><h2>0.5.0 alpha</h2><time datetime="2026-11-29">2026 年 11 月 29 日</time></div><span class="build">Build 1022</span></div>
         <h3>Tailscale 组网</h3><ul><li>新增 Tailscale 节点，支持浏览器登录或 Auth Key 授权。可通过 MagicDNS 和子网路由访问组网设备，也可使用其他设备作为出口。</li><li>支持允许组网设备访问 Mac 上的服务，或将 Mac 设为出口节点。运行状态页可查看在线设备、连接方式和 MagicDNS 规则。</li><li>启用 MagicDNS 自动规则后，对应设备的 IP 地址会自动纳入隧道路由。改善自定义 DERP 中继的证书校验、IPv6 地址和 STUN 探测兼容性。</li></ul><h3>代理协议与 DNS</h3><ul><li>XHTTP：VLESS、VMess AEAD 和 Trojan 新增 XHTTP 传输，支持 HTTP/1.1、HTTP/2 和 HTTP/3，并可配置独立下行、XMUX 连接复用和自定义请求参数。</li><li>gRPC：VLESS、VMess 和 Trojan 新增 gRPC 传输，支持 gun 和 multi 模式、TCP 和 UDP 转发，以及 HTTP/2 连接复用。</li><li>VLESS Encryption：支持 native、xorpub 和 random 模式，可搭配 TLS 或 REALITY 使用。</li><li>Snell 与 Mieru：新增 Snell v4/v5 和 Mieru 节点，支持导入 snell:// 和 mierus:// 链接。Snell v5 支持专用 QUIC 转发，Mieru 支持 UDP over TCP 和自定义流量模式。</li><li>Hysteria 2：新增 Gecko 混淆，可在节点编辑页选择，也可通过分享链接导入。</li><li>Host 映射：域名映射到另一个域名时，可用 server= 指定解析目标域名的 DNS 服务器。</li></ul><h3>macOS 体验与性能</h3><ul><li>优化隧道内 DIRECT 的 TCP 上传和下载，通过批量收发减少数据复制，覆盖本机回环和常规直连。</li><li>菜单栏图标和网速现随 macOS 的多屏焦点状态显示。主窗口和菜单栏的策略组测速结果按节点更新，减少列表整页刷新。</li><li>配置文件可在 Finder 中直接定位，改善外部编辑和重命名后的配置监听。关闭 VPN 时若系统代理恢复失败，可选择「重启 Loon 修复」。</li><li>节点右键支持测速、udp 测速、General 脚本的运行。</li></ul>
