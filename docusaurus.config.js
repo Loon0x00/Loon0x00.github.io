@@ -6,6 +6,7 @@
 
 import {themes as prismThemes} from 'prism-react-renderer';
 import {readFileSync} from 'node:fs';
+import docsSearch from './scripts/docs-search.mjs';
 
 const mitmLinkTarget = JSON.parse(
   readFileSync(new URL('./mitm-link.json', import.meta.url), 'utf8'),
@@ -50,7 +51,7 @@ const config = {
     },
   },
 
-  plugins: [function siteAssets() {
+  plugins: [docsSearch, function siteAssets() {
     return {
       name: 'site-assets',
       configureWebpack(webpackConfig) {
@@ -145,6 +146,7 @@ const config = {
             ],
           },
           {to: '/blog', label: '教程', position: 'left'},
+          {type: 'search', position: 'right'},
           {
             type: 'localeDropdown',
             position: 'right',

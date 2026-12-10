@@ -1,0 +1,224 @@
+.trigger,
+.close {
+  cursor: pointer;
+  color: var(--loon-muted);
+  font: inherit;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 9.5rem;
+  padding: 0.37rem 0.48rem 0.37rem 0.68rem;
+  border: 1px solid var(--loon-border);
+  border-radius: 0.65rem;
+  background: var(--loon-surface-soft);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.trigger:hover,
+.close:hover {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-font-color-base);
+}
+
+.trigger kbd,
+.close {
+  border: 1px solid var(--loon-border);
+  border-radius: 0.35rem;
+  background: var(--ifm-background-surface-color);
+  color: var(--loon-muted);
+  font-size: 0.75rem;
+}
+
+.trigger kbd {
+  margin-left: auto;
+  padding: 0 0.3rem;
+  box-shadow: none;
+  font-family: inherit;
+}
+
+.magnifier {
+  position: relative;
+  display: inline-block;
+  width: 0.82em;
+  height: 0.82em;
+  flex: 0 0 auto;
+  margin-right: 0.22em;
+  border: 0.11em solid currentColor;
+  border-radius: 50%;
+  font-size: 1rem;
+}
+
+.magnifier::after {
+  position: absolute;
+  top: 82%;
+  left: 82%;
+  width: 0.43em;
+  height: 0.11em;
+  border-radius: 1em;
+  background: currentColor;
+  content: '';
+  transform: rotate(45deg);
+  transform-origin: left;
+}
+
+.dialog {
+  position: fixed;
+  inset: min(12vh, 7rem) 0 auto;
+  width: min(44rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--loon-border);
+  border-radius: 1rem;
+  background: var(--ifm-background-surface-color);
+  box-shadow: 0 24px 80px rgba(19, 16, 38, 0.25);
+  color: var(--ifm-font-color-base);
+}
+
+.dialog::backdrop {
+  background: rgba(22, 19, 36, 0.43);
+  backdrop-filter: blur(2px);
+}
+
+:global(html):has(.dialog[open]) {
+  overflow: hidden;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(74dvh, 43rem);
+}
+
+.searchField {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 0.85rem;
+  padding: 0.7rem 0.9rem 0.7rem 1.05rem;
+  border-bottom: 1px solid var(--loon-border);
+  color: var(--ifm-color-primary);
+}
+
+.searchField input {
+  min-width: 0;
+  min-height: 2.15rem;
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  font-size: 1.06rem;
+}
+
+.searchField input::placeholder {
+  color: var(--loon-muted);
+}
+
+.close {
+  padding: 0.1rem 0.43rem;
+}
+
+.status {
+  margin: 0;
+  padding: 1.1rem;
+  color: var(--loon-muted);
+  font-size: 0.9rem;
+}
+
+.results {
+  min-height: 0;
+  padding: 0.45rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+}
+
+.result {
+  display: block;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.6rem;
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
+}
+
+.result[aria-selected='true'],
+.result:hover {
+  background: var(--loon-surface-soft);
+  box-shadow: inset 3px 0 var(--ifm-color-primary);
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
+}
+
+.resultHeading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.resultHeading span,
+.snippet {
+  color: var(--loon-muted);
+  font-size: 0.84rem;
+}
+
+.snippet {
+  display: -webkit-box;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.result mark {
+  border-radius: 0.2rem;
+  background: var(--docusaurus-highlighted-code-line-bg);
+  color: var(--ifm-color-primary-darker);
+}
+
+:global([data-theme='dark']) .result mark {
+  color: var(--ifm-color-primary-lighter);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 996px) {
+  .trigger {
+    min-width: auto;
+    min-height: 2.55rem;
+  }
+
+  .trigger kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .dialog {
+    top: 0.75rem;
+    width: calc(100% - 1rem);
+  }
+
+  .panel {
+    max-height: 80dvh;
+  }
+}

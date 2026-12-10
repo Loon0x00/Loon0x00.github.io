@@ -6,6 +6,8 @@ sidebar_position: 1
 
 Rules determine which policy a request uses. The selected policy then determines the final node.
 
+To block traffic with a rule, select a [REJECT policy](../Policy/policy.md#reject-policies).
+
 ## Match priority
 
 Loon 3.0.3 and later use the following order:
