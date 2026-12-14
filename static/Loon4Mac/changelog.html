@@ -191,13 +191,17 @@
       <h1>更新日志</h1>
       <p class="intro">查看 Loon for Mac 的功能更新、体验优化与问题修复。最新版本始终排列在最前。</p>
       <div class="summary" aria-label="版本统计">
-        <span>31 个历史版本</span>
-        <span>最新版本 0.6.0 (1029)</span>
+        <span>32 个历史版本</span>
+        <span>最新版本 0.6.0 (1030)</span>
       </div>
     </header>
 
     <section class="releases" aria-label="版本列表">
       <!-- 发布新版本时，请将新的 article 插在这里，并同步更新上方版本统计。 -->
+      <article id="build-1030">
+        <div class="release-head"><div><h2>0.6.0 alpha</h2><time datetime="2026-12-14">2026 年 12 月 14 日</time></div><span class="build">Build 1030</span></div>
+        <ul><li>Tailscale 网络接口 Crash bugfix</li></ul>
+      </article>
       <article id="build-1029">
         <div class="release-head"><div><h2>0.6.0 alpha</h2><time datetime="2026-12-14">2026 年 12 月 14 日</time></div><span class="build">Build 1029</span></div>
         <ul><li>CLI 和 MCP：在「更多 → Loon CLI」可安装 loon-cli，用于查询 VPN 状态、校验配置、预匹配规则和查询 DNS。启用对应权限后，还可启停 VPN、切换配置、选择策略、测试节点和策略组、查询和控制请求记录。新增本机 MCP 接入，支持 Codex、Claude Code 等客户端，默认关闭。</li><li>Tailscale：支持使用 Peer Relay，也可让 Mac 作为 Peer Relay。状态页新增中继会话、诊断信息和握手协议显示。节点菜单新增「删除授权」，空闲保活默认改为 0，连接后持续在线。</li><li>出站网口：可为节点指定 Wi‑Fi、以太网或自定义网口，并设置指定网口不可用时是否允许改用其他接口。Dashboard 请求详情会显示实际出站网口及其变化。</li><li>界面与导入：首页流量图可在折线图和柱状图之间切换。新增 VPN 异常断开通知。添加节点时可粘贴 URI 或从图片识别二维码，添加节点订阅时也可从图片读取链接。</li><li>协议与规则：Hysteria 2 新增 ALPN 设置，分享链接可保留多端口、跳跃间隔和证书指纹。调整了 gRPC、XHTTP 和 Hysteria 2 的接收窗口或流控，优化 AND、OR、NOT 逻辑规则的解析和匹配，并修复脚本处理二进制请求或响应体的问题。</li><li>配置兼容性：移除 [IP Rewrite]。旧配置含该段时会报解析错误，旧插件里的该段会被跳过。</li></ul>
