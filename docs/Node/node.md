@@ -566,9 +566,36 @@ Tailscale-Home-Subnet = tailscale,hostname=loon-home,advertise-routes="192.168.2
 
 如果访问方也使用 Loon，在同一组网的 Tailscale 节点上保留默认的 `accept-routes=true`，并在规则模式下用 `IP-CIDR` 或 `IP-CIDR6` 把目标网段分流到访问方自己的 Tailscale 节点。
 
+### 将 Mac 用作组网中继 {#peer-relay}
+
+Peer Relay 为同一 Tailscale 网络中的两台设备转发加密流量。当两台设备无法直连时，可以通过有权限使用的中继设备通信。macOS 版 Loon 可以提供中继服务，iOS、macOS 和 tvOS 版 Loon 都可以使用中继。
+
+1. 在 Mac 上编辑 Tailscale 节点，打开 **Peer Relay → 允许作为 Peer Relay**，填写 UDP 监听端口，例如 `40000`。也可以在 `[Proxy]` 中添加以下配置。
+
+   ```ini
+   Tailscale-Relay = tailscale,hostname=loon-mac-relay,relay-server-port=40000
+   ```
+
+2. 启动 Loon VPN，首次入网时完成授权。启用 Peer Relay 后，该节点会随 VPN 主动连接。确保参与中继的设备能访问 Mac 的 UDP 监听端口。如果经过端口转发，可以用 `relay-server-static-endpoints` 发布其他设备实际能访问的外部地址和端口。
+3. 在 Tailscale 管理后台的 **Access controls** 中，将下面的条目添加到现有的 `grants` 数组。`src` 填允许使用中继的设备，`dst` 填中继 Mac 的 Tailscale IP。把示例地址换成你自己的地址。参与通信的设备之间仍需有相应的访问权限。[Tailscale Peer Relay 授权说明](https://tailscale.com/docs/features/peer-relay#step-2-create-a-peer-relay-policy)
+
+   ```json
+   {
+     "src": ["100.101.102.101", "100.101.102.102"],
+     "dst": ["100.101.102.103"],
+     "app": {
+       "tailscale.com/cap/relay": []
+     }
+   }
+   ```
+
+客户端的 Tailscale 节点保留默认的 `path-mode=auto` 即可。Loon 会自动选择通路。`path-mode=derp` 只允许使用 DERP。
+
+在 Mac 的节点运行状态页可以查看监听端口、上报状态和中继会话。客户端设备列表的「中继」标签表示 Loon 已将该设备识别为中继服务提供者或候选。访问组网设备时，查看顶部的「连接方式」确认是否实际经 `Peer Relay` 转发。带「（探测）」的是探测结果。
+
 ### 参数说明
 
-下面的示例列出了可用参数，其中 `advertise-routes=""` 表示不发布子网。
+下面是常用参数示例，其中 `advertise-routes=""` 表示不发布子网。
 
 ```ini
 Tailscale = tailscale,control-url="https://controlplane.tailscale.com",auth-key="tskey-auth-替换为你的密钥",hostname=loon-iphone,exit-node=auto,accept-routes=true,accept-dns=true,magic-dns=true,allow-inbound=false,advertise-exit-node=false,advertise-routes="",exit-fake-ip=true,path-mode=auto,mtu=1280,idle-session-timeout=300,ip-mode=prefer-v4,server-dns="223.5.5.5,https://dns.example.com/dns-query",udp=true,block-quic=true
@@ -587,12 +614,14 @@ Tailscale = tailscale,control-url="https://controlplane.tailscale.com",auth-key=
 | `advertise-exit-node` | `false` | 将本机发布为出口节点。经控制后台批准后，其他组网设备可选本机作为出口，互联网流量由本机的 Loon 规则决定如何转发 |
 | `advertise-routes` | 不填写 | 发布本机可访问的 IPv4 或 IPv6 子网，获批后允许有权限的组网设备访问。支持多个 CIDR。发布 IPv6 子网时，`mtu` 必须为 `1280`。如需发布 `0.0.0.0/0` 或 `::/0`，使用 `advertise-exit-node` |
 | `exit-fake-ip` | `true` | 本机作为出口并处理客户端 DNS 查询时，对符合条件的 A 或 AAAA 查询返回 Fake IP。转发时用该地址找回域名，再按本机的域名规则分流。设为 `false` 时返回真实 IP |
-| `path-mode` | `auto` | `auto` 自动选择通路，尝试 P2P 直连并在需要时使用 DERP 中继；`derp` 仅使用 DERP 中继 |
+| `relay-server-port` | 不填写 | 仅 macOS。启用 Peer Relay 并指定 UDP 监听端口，填 `1`～`65535` 使用固定端口，填 `0` 由系统分配。省略该参数可关闭服务 |
+| `relay-server-static-endpoints` | 不填写 | 仅 macOS。可选的中继地址，格式为 `IPv4:端口` 或 `[IPv6]:端口`。多个地址用逗号分隔，整个值用双引号包住 |
+| `path-mode` | `auto` | `auto` 自动选择直连、Peer Relay 或 DERP，`derp` 仅使用 DERP |
 | `mtu` | `1280` | 隧道内 IP 包的 MTU，允许 `576`～`1280`。小于 `1280` 时必须使用 `ip-mode=v4-only`，且只能发布 IPv4 子网 |
 | `idle-session-timeout` | `300` | 会话空闲关闭时间，单位为秒，`0` 表示不因空闲关闭。关闭后再次使用时会用已有身份重新连接。开启入站、发布出口或发布任一子网时，VPN 启动后会主动连接该节点，并将空闲超时设为 `0` |
 | `ip-mode` | 未指定 | 地址族策略，支持 `v4-only`、`dual`、`prefer-v4`、`prefer-v6`、`v6-only`；影响域名解析及目标连接使用的 IPv4／IPv6 地址 |
 | `server-dns` | 未设置 | 解析控制服务器、中继服务器等连接地址中的域名时使用的 DNS，格式见上方“节点 DNS”；不会替换 Tailscale 下发的 DNS 设置 |
-| `udp` | `true` | 是否允许业务 UDP 转发；此项不是 P2P 开关，仅使用中继请设置 `path-mode=derp` |
+| `udp` | `true` | 是否允许转发业务 UDP 流量 |
 | `block-quic` | `true` | 是否拦截 QUIC；需要通过节点转发 QUIC 时设置为 `false`，并保持 `udp=true` |
 
 `accept-dns` 决定如何解析域名，`magic-dns` 决定设备域名和 IP 使用哪个节点转发。例如，自动匹配 `nas.example.ts.net` 到此 Tailscale 节点，并不等于将所有公网域名的 DNS 查询都交给该节点。

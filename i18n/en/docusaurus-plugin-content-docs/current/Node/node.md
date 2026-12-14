@@ -566,9 +566,36 @@ Replace the example subnets with your own. After the VPN starts and joins the ta
 
 If the device accessing the subnet also uses Loon, keep the default `accept-routes=true` on its Tailscale node in the same tailnet. In rule mode, use `IP-CIDR` or `IP-CIDR6` to route the destination subnet through that device's Tailscale node.
 
+### Use a Mac as a peer relay {#peer-relay}
+
+Peer Relay forwards encrypted traffic between devices in the same tailnet. When two devices cannot connect directly, they can communicate through a relay they are authorized to use. Loon for macOS can provide the relay service. Loon for iOS, macOS, and tvOS can use peer relays.
+
+1. On the Mac, edit the Tailscale node, enable **Peer Relay → Allow as Peer Relay**, and enter a UDP listening port such as `40000`. You can also add the following entry under `[Proxy]`.
+
+   ```ini
+   Tailscale-Relay = tailscale,hostname=loon-mac-relay,relay-server-port=40000
+   ```
+
+2. Start the Loon VPN and authorize the node when it first joins the tailnet. With Peer Relay enabled, the node connects automatically when the VPN starts. Ensure participating devices can reach the Mac's UDP listening port. If you use port forwarding, set `relay-server-static-endpoints` to advertise the external addresses and ports that peers can reach.
+3. In the Tailscale admin console, open **Access controls** and add the following entry to the existing `grants` array. Set `src` to the devices allowed to use the relay and `dst` to the relay Mac's Tailscale IP. Replace the example addresses with your own. The communicating devices also need the relevant access permissions to reach each other. [Tailscale Peer Relay policy guide](https://tailscale.com/docs/features/peer-relay#step-2-create-a-peer-relay-policy)
+
+   ```json
+   {
+     "src": ["100.101.102.101", "100.101.102.102"],
+     "dst": ["100.101.102.103"],
+     "app": {
+       "tailscale.com/cap/relay": []
+     }
+   }
+   ```
+
+Keep `path-mode=auto` on the client nodes so Loon can choose the path automatically. The `derp` mode uses DERP relays only.
+
+On the Mac, the node status page shows the listening port, advertisement status, and relay sessions. On a client, the relay badge identifies a provider or candidate known to Loon. While accessing a tailnet device, check **Connection Type** to see whether traffic is using `Peer Relay`. The “(Probed)” suffix identifies a probe result.
+
 ### Arguments
 
-This example lists the available arguments. `advertise-routes=""` leaves subnet advertisement disabled.
+This example shows common arguments. `advertise-routes=""` leaves subnet advertisement disabled.
 
 ```ini
 Tailscale = tailscale,control-url="https://controlplane.tailscale.com",auth-key="tskey-auth-replace-with-your-key",hostname=loon-iphone,exit-node=auto,accept-routes=true,accept-dns=true,magic-dns=true,allow-inbound=false,advertise-exit-node=false,advertise-routes="",exit-fake-ip=true,path-mode=auto,mtu=1280,idle-session-timeout=300,ip-mode=prefer-v4,server-dns="223.5.5.5,https://dns.example.com/dns-query",udp=true,block-quic=true
@@ -587,12 +614,14 @@ Tailscale = tailscale,control-url="https://controlplane.tailscale.com",auth-key=
 | `advertise-exit-node` | `false` | Advertise this device as an exit node. After approval in the control panel, other tailnet devices can select it as their exit; this device's Loon rules determine how Internet traffic is forwarded |
 | `advertise-routes` | Omitted | Advertise reachable IPv4 or IPv6 subnets. After approval, authorized tailnet devices can access them. Supports multiple CIDR prefixes. Advertising an IPv6 subnet requires `mtu=1280`. Use `advertise-exit-node` to advertise `0.0.0.0/0` or `::/0` |
 | `exit-fake-ip` | `true` | When this device acts as an exit and handles client DNS queries, return Fake IP addresses for eligible A or AAAA queries. During forwarding, Loon uses the address to recover the domain name and applies local domain rules. Set to `false` to return real IP addresses |
-| `path-mode` | `auto` | `auto` selects the path automatically, attempting a direct P2P connection and using a DERP relay when necessary; `derp` uses DERP relays only |
+| `relay-server-port` | Omitted | macOS only. Enables Peer Relay and sets the UDP listening port. Use `1` through `65535` for a fixed port or `0` to let the system choose a port. Omit this argument to disable the relay service |
+| `relay-server-static-endpoints` | Omitted | macOS only. Optional relay addresses in `IPv4:port` or `[IPv6]:port` format. Separate multiple addresses with commas and enclose the entire value in double quotes |
+| `path-mode` | `auto` | `auto` chooses between direct connections, Peer Relay, and DERP. `derp` uses DERP relays only |
 | `mtu` | `1280` | MTU of IP packets inside the tunnel. Accepts `576` through `1280`. Values below `1280` require `ip-mode=v4-only` and restrict subnet advertisement to IPv4 |
 | `idle-session-timeout` | `300` | Session idle timeout in seconds. `0` disables idle shutdown. After shutdown, the node reconnects with its existing identity the next time it is used. When inbound access, exit node advertisement, or any subnet advertisement is enabled, Loon connects the node when the VPN starts and sets the idle timeout to `0` |
 | `ip-mode` | Unspecified | Address-family policy: `v4-only`, `dual`, `prefer-v4`, `prefer-v6`, or `v6-only`. This affects the IPv4 or IPv6 addresses used for domain resolution and destination connections |
 | `server-dns` | Not set | DNS used to resolve domain names in control-server, relay-server, and similar connection addresses. See [Node DNS](#node-dns) for the format. This does not replace DNS settings provided by Tailscale |
-| `udp` | `true` | Whether to forward application UDP traffic. This is not a P2P switch; set `path-mode=derp` to use relays only |
+| `udp` | `true` | Whether to forward application UDP traffic |
 | `block-quic` | `true` | Whether to block QUIC. Set this to `false` and keep `udp=true` when QUIC must be forwarded through the node |
 
 `accept-dns` determines how domain names are resolved, while `magic-dns` determines which node forwards traffic for device names and IP addresses. For example, automatically routing `nas.example.ts.net` through this Tailscale node does not mean that all public-domain DNS queries are sent through the node.
