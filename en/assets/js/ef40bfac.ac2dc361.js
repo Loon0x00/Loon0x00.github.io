@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkmy_website=self.webpackChunkmy_website||[]).push([[590],{4931:e=>{e.exports=JSON.parse('{"label":"MCP","permalink":"/en/blog/tags/mcp","allTagsPath":"/en/blog/tags","count":1,"unlisted":false}')}}]);
